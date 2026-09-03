@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: adb-project
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: crm
+    ports:
+      - "5432:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d   # 01-schema.sql, 02-seed.sql run on first start
+      - ../exports:/exports                  # COPY ... TO '/exports/...' appears in project/exports
+
+  pgadmin:
+    image: dpage/pgadmin4:8.11
+    container_name: adb-pgadmin
+    depends_on:
+      - postgres
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@crm.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+      PGADMIN_CONFIG_DEFAULT_BINARY_PATHS: '{"pg": "/usr/local/pgsql-16", "pg-16": "/usr/local/pgsql-16"}'
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+      - ../exports:/var/lib/pgadmin/storage/pgadmin4/exports
+      - ../exports:/home/exports
+
+volumes:
+  data:
+  pgadmin_data:
