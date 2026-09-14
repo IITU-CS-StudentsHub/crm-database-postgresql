@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "CRM PostgreSQL 16 (Docker)",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "crm",
+      "Username": "postgres",
+      "SSLMode": "prefer"
+    }
+  }
+}
