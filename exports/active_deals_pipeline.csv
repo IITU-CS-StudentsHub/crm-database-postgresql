@@ -1,0 +1,6 @@
+deal_id,client_name,client_phone,assigned_manager,manager_position,deal_amount,deal_status,deal_date
+33,Client Aily,+77019236009,Dauren Sartov,Sales Representative,3200000,negotiation,2026-09-06
+37,Client Tomiris,+77479430815,Elon Musk,Senior Sales Manager,3200000,new,2026-10-01
+30,Client Olzhas,+77476271957,Elon Musk,Senior Sales Manager,2500000,negotiation,2026-08-06
+34,Client Zhanelpatimat,+77478543956,Maxim Novikov,Head of Sales,1500000,negotiation,2026-09-11
+22,Client Maxim,+77012721960,Dauren Sartov,Sales Representative,1200000,negotiation,2026-06-22

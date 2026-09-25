@@ -1,0 +1,8 @@
+client_id,client_name,contact_email,total_orders,total_spent,avg_order_value,last_order_date
+2,Client Tomiris,client.tomiris@gmail.com,6,12679820,2113303,2026-10-19
+3,Client Maxim,client.maxim@gmail.com,7,7659840,1094263,2026-09-10
+6,Client Adema,client.adema@gmail.com,2,3819920,1909960,2026-04-11
+7,Client Dauren,client.dauren@gmail.com,2,3789940,1894970,2026-04-03
+4,Client Alisher,client.alisher@gmail.com,4,3599940,899985,2026-10-14
+1,Client Zhanel,client.zhanel@gmail.com,2,2549970,1274985,2026-04-24
+8,Client Sultanbeibarys,client.sultanbeibarys@gmail.com,3,2129970,709990,2026-09-22
