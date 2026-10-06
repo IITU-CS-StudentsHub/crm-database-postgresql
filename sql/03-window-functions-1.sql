@@ -94,3 +94,82 @@ SELECT
     price,
     RANK() OVER (ORDER BY price DESC) AS price_rank,
     DENSE_RANK() OVER (ORDER BY price DESC) AS price_dense_rank
+FROM Products
+ORDER BY price DESC;
+
+
+-- =====================================================================
+-- QUERY 6: ROW_NUMBER() with PARTITION BY & ORDER BY [Top-2 Deals per Manager]
+-- Purpose: Extract the top 2 highest-value opportunities for each sales
+--          manager using a Common Table Expression (CTE) filter.
+-- Window feature: ROW_NUMBER() OVER (PARTITION BY assigned_to ORDER BY amount DESC).
+-- =====================================================================
+WITH RankedDeals AS (
+    SELECT 
+        d.id AS deal_id,
+        e.name AS manager_name,
+        c.name AS client_name,
+        d.amount,
+        d.status,
+        ROW_NUMBER() OVER (
+            PARTITION BY d.assigned_to 
+            ORDER BY d.amount DESC, d.created_at ASC
+        ) AS deal_rank
+    FROM Deals d
+    JOIN Employees e ON d.assigned_to = e.id
+    JOIN Clients c ON d.client_id = c.id
+)
+SELECT manager_name, deal_rank, client_name, amount, status
+FROM RankedDeals
+WHERE deal_rank <= 2
+ORDER BY manager_name, deal_rank;
+
+
+-- =====================================================================
+-- QUERY 7: NTILE(4) [Customer Spending Quartile Segmentation]
+-- Purpose: Segment all registered clients into 4 tiers (Quartiles 1 to 4:
+--          Top spenders down to inactive/low spenders) based on total purchases.
+-- Window feature: NTILE(4) OVER (ORDER BY total_spent DESC).
+-- =====================================================================
+WITH ClientSpending AS (
+    SELECT 
+        c.id,
+        c.name AS client_name,
+        COALESCE(SUM(o.total_amount), 0) AS total_spent
+    FROM Clients c
+    LEFT JOIN Orders o ON c.id = o.client_id
+    GROUP BY c.id, c.name
+)
+SELECT 
+    client_name,
+    total_spent,
+    NTILE(4) OVER (ORDER BY total_spent DESC) AS spending_quartile
+FROM ClientSpending
+ORDER BY spending_quartile, total_spent DESC;
+
+
+-- =====================================================================
+-- QUERY 8: CUME_DIST() and PERCENT_RANK() [Statistical Performance Ranking]
+-- Purpose: Compute the cumulative distribution and relative percentile rank
+--          of each sales representative based on their total closed sales volume.
+-- Window feature: CUME_DIST() and PERCENT_RANK() OVER (ORDER BY total_closed ASC).
+-- =====================================================================
+WITH ManagerSales AS (
+    SELECT 
+        e.id,
+        e.name AS manager_name,
+        COUNT(d.id) AS closed_deals_count,
+        SUM(d.amount) AS total_closed_amount
+    FROM Employees e
+    JOIN Deals d ON e.id = d.assigned_to
+    WHERE d.status = 'closed'
+    GROUP BY e.id, e.name
+)
+SELECT 
+    manager_name,
+    closed_deals_count,
+    total_closed_amount,
+    ROUND((CUME_DIST() OVER (ORDER BY total_closed_amount ASC))::numeric, 2) AS cum_dist,
+    ROUND((PERCENT_RANK() OVER (ORDER BY total_closed_amount ASC))::numeric, 2) AS pct_rank
+FROM ManagerSales
+ORDER BY total_closed_amount DESC;
