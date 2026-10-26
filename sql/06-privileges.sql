@@ -126,3 +126,89 @@ ORDER BY privilege_type;
 -- enforcement, and explicit group role assumption.
 -- =====================================================================
 
+-- ---------------------------------------------------------------------
+-- 7.1. Testing dauren_m (Member of sales_managers, inheriting)
+-- ---------------------------------------------------------------------
+
+-- Allowed: Inserting a new CRM task
+SET ROLE dauren_m;
+SELECT current_user, session_user;
+INSERT INTO Tasks (title, assigned_to, created_by, status, due_date, created_at, updated_at) 
+VALUES ('Follow up VIP lead', 6, 3, 'pending', '2026-11-01', '2026-10-21', '2026-10-21');
+RESET ROLE;
+
+-- Verify inserted task:
+SELECT id, title, assigned_to, status FROM Tasks WHERE title = 'Follow up VIP lead';
+
+-- Allowed: Updating order status (Column-level privilege)
+SET ROLE dauren_m;
+UPDATE Orders SET status = 'shipped' WHERE id = 30;
+RESET ROLE;
+
+-- Verify updated order:
+SELECT id, order_number, status, total_amount FROM Orders WHERE id = 30;
+
+-- Denied: Updating unauthorized column (total_amount) on Orders
+SET ROLE dauren_m;
+UPDATE Orders SET total_amount = 0 WHERE id = 30;
+RESET ROLE;
+
+-- Denied: Deleting from Deals (REVOKE enforcement)
+SET ROLE dauren_m;
+DELETE FROM Deals WHERE id = 40;
+RESET ROLE;
+
+
+-- ---------------------------------------------------------------------
+-- 7.2. Testing zhanel_a (Member of analysts, non-inheriting)
+-- ---------------------------------------------------------------------
+
+-- Denied without SET ROLE analysts (due to WITH INHERIT FALSE):
+SET ROLE zhanel_a;
+SELECT current_user, session_user;
+SELECT count(*) FROM Orders;
+RESET ROLE;
+
+-- Allowed after explicitly assuming the analysts group role:
+SET ROLE zhanel_a;
+SET ROLE analysts;
+SELECT current_user, session_user;
+SELECT count(*) AS total_orders FROM Orders;
+RESET ROLE;
+
+-- Denied: Accessing protected administrative security tables (Roles)
+SET ROLE zhanel_a;
+SET ROLE analysts;
+SELECT * FROM Roles;
+RESET ROLE;
+
+
+-- ---------------------------------------------------------------------
+-- 7.3. Testing PUBLIC Access
+-- ---------------------------------------------------------------------
+
+-- Allowed: Any user can query Products via PUBLIC grant
+SET ROLE zhanel_a;
+SELECT count(*) AS public_products_visible FROM Products;
+RESET ROLE;
+
+
+-- ---------------------------------------------------------------------
+-- 7.4. Testing WITH GRANT OPTION Delegation
+-- ---------------------------------------------------------------------
+
+-- Initially denied: dauren_m cannot read Invoices
+SET ROLE dauren_m;
+SELECT count(*) FROM Invoices;
+RESET ROLE;
+
+-- Delegation: aily_a grants SELECT on Invoices to dauren_m
+SET ROLE aily_a;
+SELECT current_user;
+GRANT SELECT ON Invoices TO dauren_m;
+RESET ROLE;
+
+-- Allowed: dauren_m can now read Invoices after delegation
+SET ROLE dauren_m;
+SELECT count(*) AS invoices_after_delegation FROM Invoices;
+RESET ROLE;
