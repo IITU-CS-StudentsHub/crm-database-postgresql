@@ -62,3 +62,67 @@ SELECT
     MAX(o.created_at) AS last_order_date
 FROM Clients c
 JOIN Orders o ON c.id = o.client_id
+WHERE c.contact_email LIKE '%@gmail.com'
+GROUP BY c.id, c.name, c.contact_email
+HAVING COUNT(o.id) >= 2 AND SUM(o.total_amount) >= 2000000
+ORDER BY total_spent DESC;
+RESET enable_seqscan;
+
+-- ---------------------------------------------------------------------
+-- Query 3 (Part 3, Query 1): Partial Index on Closed Deals
+-- ---------------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS idx_deals_closed_amount
+ON Deals (amount DESC, id)
+WHERE status = 'closed';
+ANALYZE Deals;
+
+SET enable_seqscan = OFF;
+EXPLAIN ANALYZE
+SELECT
+    d.id AS deal_id, c.name AS client_name, e.name AS manager_name, d.amount,
+    SUM(d.amount) OVER () AS total_all_deals,
+    ROUND(d.amount * 100.0 / SUM(d.amount) OVER (), 2) AS pct_of_total
+FROM Deals d
+JOIN Clients c ON d.client_id = c.id
+JOIN Employees e ON d.assigned_to = e.id
+WHERE d.status = 'closed'
+ORDER BY d.amount DESC, d.id;
+RESET enable_seqscan;
+
+-- ---------------------------------------------------------------------
+-- Query 4 (Part 4, Query 2): Composite Date-Range & Order Index
+-- ---------------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS idx_orders_created_at_num
+ON Orders (created_at, order_number);
+ANALYZE Orders;
+
+SET enable_seqscan = OFF;
+EXPLAIN ANALYZE
+SELECT
+    order_number, created_at AS order_date, total_amount,
+    SUM(total_amount) OVER (ORDER BY created_at ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS sum_rows,
+    SUM(total_amount) OVER (ORDER BY created_at RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS sum_range
+FROM Orders
+WHERE created_at BETWEEN '2026-02-01' AND '2026-03-01'
+ORDER BY created_at, order_number;
+RESET enable_seqscan;
+
+-- ---------------------------------------------------------------------
+-- Query 5 (Part 4, Query 5): Window-Aligned Composite Index
+-- ---------------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS idx_deals_assigned_date_id
+ON Deals (assigned_to, created_at, id);
+ANALYZE Deals;
+
+SET enable_seqscan = OFF;
+EXPLAIN ANALYZE
+SELECT
+    e.name AS manager_name, d.id AS deal_id, d.created_at AS deal_date,
+    d.amount AS current_deal_amount,
+    LEAD(d.amount, 1) OVER (PARTITION BY d.assigned_to ORDER BY d.created_at, d.id) AS next_deal_amount,
+    LEAD(d.amount, 1) OVER (PARTITION BY d.assigned_to ORDER BY d.created_at, d.id) - d.amount AS diff_to_next_deal
+FROM Deals d
+JOIN Employees e ON d.assigned_to = e.id
+WHERE d.assigned_to = 4
+ORDER BY d.created_at, d.id;
+RESET enable_seqscan;
